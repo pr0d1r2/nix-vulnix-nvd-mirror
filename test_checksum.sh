@@ -85,14 +85,15 @@ chmod +x "$MOCK_BIN/sleep"
 # Run download.sh with mock curl
 (
   fix_mock_shebangs "$MOCK_BIN"
-  export PATH="$MOCK_BIN:$PATH"
-  export MOCK_NOW="$TEST_NOW"
-  export MOCK_REAL_DATE="$REAL_DATE"
-  export NVD_MIRROR_URL="http://mock.test/api"
-  export PAGES_URL="http://mock.pages"
-  export NVD_RATE_DELAY=0
   cd "$WORK_DIR"
-  bash "$SCRIPT_DIR/download.sh"
+  env \
+    PATH="$MOCK_BIN:$PATH" \
+    MOCK_NOW="$TEST_NOW" \
+    MOCK_REAL_DATE="$REAL_DATE" \
+    NVD_MIRROR_URL="http://mock.test/api" \
+    PAGES_URL="http://mock.pages" \
+    NVD_RATE_DELAY=0 \
+    bash "$SCRIPT_DIR/download.sh"
 )
 cd "$WORK_DIR"
 
@@ -121,14 +122,15 @@ fi
 rollover_dir="$WORK_DIR/december"
 mkdir -p "$rollover_dir"
 (
-  export PATH="$MOCK_BIN:$PATH"
-  export MOCK_NOW="2026-12-01T00:00:00Z"
-  export MOCK_REAL_DATE="$REAL_DATE"
-  export NVD_MIRROR_URL="http://mock.test/api"
-  export PAGES_URL="http://mock.pages"
-  export NVD_RATE_DELAY=0
   cd "$rollover_dir"
-  bash "$SCRIPT_DIR/download.sh"
+  env \
+    PATH="$MOCK_BIN:$PATH" \
+    MOCK_NOW="2026-12-01T00:00:00Z" \
+    MOCK_REAL_DATE="$REAL_DATE" \
+    NVD_MIRROR_URL="http://mock.test/api" \
+    PAGES_URL="http://mock.pages" \
+    NVD_RATE_DELAY=0 \
+    bash "$SCRIPT_DIR/download.sh"
 )
 rollover_count=$(find "$rollover_dir/public" -maxdepth 1 -name '*.json.gz' | wc -l)
 if [ "$rollover_count" -eq 8 ]; then
