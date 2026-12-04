@@ -87,6 +87,11 @@ fi
 
 # T2: sha256sums.txt has one entry per feed file
 expected_count=$((current_year - start_year + 2))
+if [ "$(date -u +%m)" = "12" ]; then
+  # download.sh pre-publishes the next year's empty feed in December so the
+  # mirror survives the UTC year rollover (§V.38).
+  expected_count=$((expected_count + 1))
+fi
 actual_count=$(wc -l <"public/sha256sums.txt")
 if [ "$actual_count" -eq "$expected_count" ]; then
   pass "sha256sums.txt has $expected_count entries"
