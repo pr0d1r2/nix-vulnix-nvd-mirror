@@ -32,6 +32,14 @@ fix_mock_shebangs() {
 current_year=$(date +%Y)
 start_year=$((current_year - 5))
 
+expected_feed_count() {
+  local count=$((current_year - start_year + 1 + 1))
+  if [ "$(date -u +%m)" = "12" ]; then
+    count=$((count + 1))
+  fi
+  echo "$count"
+}
+
 setup_mocks() {
   local mock_bin="$WORK_DIR/mock_bin"
   mkdir -p "$mock_bin"
@@ -245,7 +253,8 @@ test_no_extra_years() {
   local run_dir="$test_dir/run"
   local file_count
   file_count=$(find "$run_dir/public" -maxdepth 1 -name 'nvdcve-2.0-*.json.gz' | wc -l)
-  local expected_count=$((current_year - start_year + 1 + 1))
+  local expected_count
+  expected_count=$(expected_feed_count)
 
   if [[ "$file_count" -eq "$expected_count" ]]; then
     pass "no extra years: exactly $expected_count feed files"
@@ -333,7 +342,8 @@ test_retry_succeeds() {
   local run_dir="$test_dir/run"
   local file_count
   file_count=$(find "$run_dir/public" -maxdepth 1 -name '*.json.gz' | wc -l)
-  local expected=$((current_year - start_year + 1 + 1))
+  local expected
+  expected=$(expected_feed_count)
 
   if [[ "$file_count" -eq "$expected" ]]; then
     pass "retry succeeds: all $expected feeds downloaded after transient failure"
