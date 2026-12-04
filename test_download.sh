@@ -4,6 +4,8 @@ set -Eeuo pipefail
 SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
 WORK_DIR=$(mktemp -d)
 trap 'rm -rf "$WORK_DIR"' EXIT
+TEST_NOW="2026-11-30T23:59:59Z"
+REAL_DATE="$(command -v date)"
 
 passed=0
 failed=0
@@ -29,12 +31,13 @@ fix_mock_shebangs() {
   done
 }
 
-current_year=$(date +%Y)
+current_year=$("$REAL_DATE" -u -d "$TEST_NOW" +%Y)
 start_year=$((current_year - 5))
+test_month=$("$REAL_DATE" -u -d "$TEST_NOW" +%m)
 
 expected_feed_count() {
   local count=$((current_year - start_year + 1 + 1))
-  if [ "$(date -u +%m)" = "12" ]; then
+  if [ "$test_month" = "12" ]; then
     count=$((count + 1))
   fi
   echo "$count"
@@ -167,6 +170,19 @@ esac
 MOCK_CURL
   chmod +x "$mock_bin/curl"
 
+  cat >"$mock_bin/date" <<'MOCK_DATE'
+#!/usr/bin/env bash
+if [[ "$1" == "-u" && "$2" == +* ]]; then
+    exec "$MOCK_REAL_DATE" -u -d "$MOCK_NOW" "$2"
+fi
+if [[ "$1" == "-u" && "$2" == "-d" && "$3" == *ago* ]]; then
+    days="${3%% *}"
+    exec "$MOCK_REAL_DATE" -u -d "$MOCK_NOW $days days ago" "$4"
+fi
+exec "$MOCK_REAL_DATE" "$@"
+MOCK_DATE
+  chmod +x "$mock_bin/date"
+
   cat >"$mock_bin/sleep" <<'MOCK_SLEEP'
 #!/usr/bin/env bash
 echo "$1" >> "${MOCK_SLEEP_LOG}"
@@ -189,6 +205,8 @@ run_download() {
   (
     fix_mock_shebangs "$mock_bin"
     export PATH="$mock_bin:$PATH"
+    export MOCK_NOW="$TEST_NOW"
+    export MOCK_REAL_DATE="$REAL_DATE"
     export MOCK_CURL_STATE_DIR="$state_dir"
     export MOCK_CURL_MODE="${MOCK_CURL_MODE:-success}"
     export MOCK_CURL_FAIL_COUNT="${MOCK_CURL_FAIL_COUNT:-0}"

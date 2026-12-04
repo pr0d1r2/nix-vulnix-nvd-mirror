@@ -4,6 +4,8 @@ set -Eeuo pipefail
 SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
 WORK_DIR=$(mktemp -d)
 trap 'rm -rf "$WORK_DIR"' EXIT
+TEST_NOW="2026-11-30T23:59:59Z"
+REAL_DATE="$(command -v date)"
 
 passed=0
 failed=0
@@ -29,8 +31,9 @@ fix_mock_shebangs() {
   done
 }
 
-current_year=$(date +%Y)
+current_year=$("$REAL_DATE" -u -d "$TEST_NOW" +%Y)
 start_year=$((current_year - 5))
+test_month=$("$REAL_DATE" -u -d "$TEST_NOW" +%m)
 
 # Set up mock curl that returns valid NVD API 2.0 JSON responses
 MOCK_BIN="$WORK_DIR/mock_bin"
@@ -60,6 +63,19 @@ printf '200'
 MOCK
 chmod +x "$MOCK_BIN/curl"
 
+cat >"$MOCK_BIN/date" <<'MOCK'
+#!/usr/bin/env bash
+if [[ "$1" == "-u" && "$2" == +* ]]; then
+    exec "$MOCK_REAL_DATE" -u -d "$MOCK_NOW" "$2"
+fi
+if [[ "$1" == "-u" && "$2" == "-d" && "$3" == *ago* ]]; then
+    days="${3%% *}"
+    exec "$MOCK_REAL_DATE" -u -d "$MOCK_NOW $days days ago" "$4"
+fi
+exec "$MOCK_REAL_DATE" "$@"
+MOCK
+chmod +x "$MOCK_BIN/date"
+
 cat >"$MOCK_BIN/sleep" <<'MOCK'
 #!/usr/bin/env bash
 :
@@ -70,6 +86,8 @@ chmod +x "$MOCK_BIN/sleep"
 (
   fix_mock_shebangs "$MOCK_BIN"
   export PATH="$MOCK_BIN:$PATH"
+  export MOCK_NOW="$TEST_NOW"
+  export MOCK_REAL_DATE="$REAL_DATE"
   export NVD_MIRROR_URL="http://mock.test/api"
   export PAGES_URL="http://mock.pages"
   export NVD_RATE_DELAY=0
@@ -87,7 +105,7 @@ fi
 
 # T2: sha256sums.txt has one entry per feed file
 expected_count=$((current_year - start_year + 2))
-if [ "$(date -u +%m)" = "12" ]; then
+if [ "$test_month" = "12" ]; then
   # download.sh pre-publishes the next year's empty feed in December so the
   # mirror survives the UTC year rollover (§V.38).
   expected_count=$((expected_count + 1))
