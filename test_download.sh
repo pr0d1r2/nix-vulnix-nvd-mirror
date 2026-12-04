@@ -281,6 +281,24 @@ test_no_extra_years() {
   fi
 }
 
+test_year_rollover_feed_count() {
+  local test_dir expected_count file_count rollover_now
+  while read -r rollover_now expected_count; do
+    test_dir="$WORK_DIR/test_rollover_${expected_count}"
+    mkdir -p "$test_dir"
+    TEST_NOW="$rollover_now" run_download "$test_dir"
+    file_count=$(find "$test_dir/run/public" -maxdepth 1 -name '*.json.gz' | wc -l)
+    if [[ "$file_count" -eq "$expected_count" ]]; then
+      pass "year rollover: $rollover_now has $expected_count feed files"
+    else
+      fail "year rollover: $rollover_now expected $expected_count feeds, got $file_count"
+    fi
+  done <<'CASES'
+2026-11-30T23:59:59Z 7
+2026-12-01T00:00:00Z 8
+CASES
+}
+
 # A partial Pages publication must not be used as an incremental base: doing
 # so would turn missing historical buckets into empty feeds and lose data.
 test_partial_prior_state_bootstraps() {
@@ -764,6 +782,7 @@ echo ""
 
 test_year_range
 test_no_extra_years
+test_year_rollover_feed_count
 test_partial_prior_state_bootstraps
 test_mirror_url_override
 test_retry_backoff
