@@ -4,6 +4,8 @@ set -Eeuo pipefail
 SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
 WORK_DIR=$(mktemp -d)
 trap 'rm -rf "$WORK_DIR"' EXIT
+TEST_NOW="2026-11-30T23:59:59Z"
+REAL_DATE="$(command -v date)"
 
 passed=0
 failed=0
@@ -29,8 +31,17 @@ fix_mock_shebangs() {
   done
 }
 
-current_year=$(date +%Y)
+current_year=$("$REAL_DATE" -u -d "$TEST_NOW" +%Y)
 start_year=$((current_year - 5))
+test_month=$("$REAL_DATE" -u -d "$TEST_NOW" +%m)
+
+expected_feed_count() {
+  local count=$((current_year - start_year + 1 + 1))
+  if [ "$test_month" = "12" ]; then
+    count=$((count + 1))
+  fi
+  echo "$count"
+}
 
 setup_mocks() {
   local mock_bin="$WORK_DIR/mock_bin"
@@ -159,6 +170,19 @@ esac
 MOCK_CURL
   chmod +x "$mock_bin/curl"
 
+  cat >"$mock_bin/date" <<'MOCK_DATE'
+#!/usr/bin/env bash
+if [[ "$1" == "-u" && "$2" == +* ]]; then
+    exec "$MOCK_REAL_DATE" -u -d "$MOCK_NOW" "$2"
+fi
+if [[ "$1" == "-u" && "$2" == "-d" && "$3" == *ago* ]]; then
+    days="${3%% *}"
+    exec "$MOCK_REAL_DATE" -u -d "$MOCK_NOW $days days ago" "$4"
+fi
+exec "$MOCK_REAL_DATE" "$@"
+MOCK_DATE
+  chmod +x "$mock_bin/date"
+
   cat >"$mock_bin/sleep" <<'MOCK_SLEEP'
 #!/usr/bin/env bash
 echo "$1" >> "${MOCK_SLEEP_LOG}"
@@ -181,6 +205,8 @@ run_download() {
   (
     fix_mock_shebangs "$mock_bin"
     export PATH="$mock_bin:$PATH"
+    export MOCK_NOW="$TEST_NOW"
+    export MOCK_REAL_DATE="$REAL_DATE"
     export MOCK_CURL_STATE_DIR="$state_dir"
     export MOCK_CURL_MODE="${MOCK_CURL_MODE:-success}"
     export MOCK_CURL_FAIL_COUNT="${MOCK_CURL_FAIL_COUNT:-0}"
@@ -245,13 +271,32 @@ test_no_extra_years() {
   local run_dir="$test_dir/run"
   local file_count
   file_count=$(find "$run_dir/public" -maxdepth 1 -name 'nvdcve-2.0-*.json.gz' | wc -l)
-  local expected_count=$((current_year - start_year + 1 + 1))
+  local expected_count
+  expected_count=$(expected_feed_count)
 
   if [[ "$file_count" -eq "$expected_count" ]]; then
     pass "no extra years: exactly $expected_count feed files"
   else
     fail "no extra years: expected $expected_count, got $file_count"
   fi
+}
+
+test_year_rollover_feed_count() {
+  local test_dir expected_count file_count rollover_now
+  while read -r rollover_now expected_count; do
+    test_dir="$WORK_DIR/test_rollover_${expected_count}"
+    mkdir -p "$test_dir"
+    TEST_NOW="$rollover_now" run_download "$test_dir"
+    file_count=$(find "$test_dir/run/public" -maxdepth 1 -name '*.json.gz' | wc -l)
+    if [[ "$file_count" -eq "$expected_count" ]]; then
+      pass "year rollover: $rollover_now has $expected_count feed files"
+    else
+      fail "year rollover: $rollover_now expected $expected_count feeds, got $file_count"
+    fi
+  done <<'CASES'
+2026-11-30T23:59:59Z 7
+2026-12-01T00:00:00Z 8
+CASES
 }
 
 # A partial Pages publication must not be used as an incremental base: doing
@@ -333,7 +378,8 @@ test_retry_succeeds() {
   local run_dir="$test_dir/run"
   local file_count
   file_count=$(find "$run_dir/public" -maxdepth 1 -name '*.json.gz' | wc -l)
-  local expected=$((current_year - start_year + 1 + 1))
+  local expected
+  expected=$(expected_feed_count)
 
   if [[ "$file_count" -eq "$expected" ]]; then
     pass "retry succeeds: all $expected feeds downloaded after transient failure"
@@ -736,6 +782,7 @@ echo ""
 
 test_year_range
 test_no_extra_years
+test_year_rollover_feed_count
 test_partial_prior_state_bootstraps
 test_mirror_url_override
 test_retry_backoff

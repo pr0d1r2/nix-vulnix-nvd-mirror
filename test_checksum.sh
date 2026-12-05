@@ -4,6 +4,8 @@ set -Eeuo pipefail
 SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
 WORK_DIR=$(mktemp -d)
 trap 'rm -rf "$WORK_DIR"' EXIT
+TEST_NOW="2026-11-30T23:59:59Z"
+REAL_DATE="$(command -v date)"
 
 passed=0
 failed=0
@@ -29,8 +31,9 @@ fix_mock_shebangs() {
   done
 }
 
-current_year=$(date +%Y)
+current_year=$("$REAL_DATE" -u -d "$TEST_NOW" +%Y)
 start_year=$((current_year - 5))
+test_month=$("$REAL_DATE" -u -d "$TEST_NOW" +%m)
 
 # Set up mock curl that returns valid NVD API 2.0 JSON responses
 MOCK_BIN="$WORK_DIR/mock_bin"
@@ -60,6 +63,19 @@ printf '200'
 MOCK
 chmod +x "$MOCK_BIN/curl"
 
+cat >"$MOCK_BIN/date" <<'MOCK'
+#!/usr/bin/env bash
+if [[ "$1" == "-u" && "$2" == +* ]]; then
+    exec "$MOCK_REAL_DATE" -u -d "$MOCK_NOW" "$2"
+fi
+if [[ "$1" == "-u" && "$2" == "-d" && "$3" == *ago* ]]; then
+    days="${3%% *}"
+    exec "$MOCK_REAL_DATE" -u -d "$MOCK_NOW $days days ago" "$4"
+fi
+exec "$MOCK_REAL_DATE" "$@"
+MOCK
+chmod +x "$MOCK_BIN/date"
+
 cat >"$MOCK_BIN/sleep" <<'MOCK'
 #!/usr/bin/env bash
 :
@@ -69,12 +85,15 @@ chmod +x "$MOCK_BIN/sleep"
 # Run download.sh with mock curl
 (
   fix_mock_shebangs "$MOCK_BIN"
-  export PATH="$MOCK_BIN:$PATH"
-  export NVD_MIRROR_URL="http://mock.test/api"
-  export PAGES_URL="http://mock.pages"
-  export NVD_RATE_DELAY=0
   cd "$WORK_DIR"
-  bash "$SCRIPT_DIR/download.sh"
+  env \
+    PATH="$MOCK_BIN:$PATH" \
+    MOCK_NOW="$TEST_NOW" \
+    MOCK_REAL_DATE="$REAL_DATE" \
+    NVD_MIRROR_URL="http://mock.test/api" \
+    PAGES_URL="http://mock.pages" \
+    NVD_RATE_DELAY=0 \
+    bash "$SCRIPT_DIR/download.sh"
 )
 cd "$WORK_DIR"
 
@@ -87,11 +106,37 @@ fi
 
 # T2: sha256sums.txt has one entry per feed file
 expected_count=$((current_year - start_year + 2))
+if [ "$test_month" = "12" ]; then
+  # download.sh pre-publishes the next year's empty feed in December so the
+  # mirror survives the UTC year rollover (§V.38).
+  expected_count=$((expected_count + 1))
+fi
 actual_count=$(wc -l <"public/sha256sums.txt")
 if [ "$actual_count" -eq "$expected_count" ]; then
   pass "sha256sums.txt has $expected_count entries"
 else
   fail "expected $expected_count entries, got $actual_count"
+fi
+
+# T2b: the UTC year rollover adds the next year's empty feed in December.
+rollover_dir="$WORK_DIR/december"
+mkdir -p "$rollover_dir"
+(
+  cd "$rollover_dir"
+  env \
+    PATH="$MOCK_BIN:$PATH" \
+    MOCK_NOW="2026-12-01T00:00:00Z" \
+    MOCK_REAL_DATE="$REAL_DATE" \
+    NVD_MIRROR_URL="http://mock.test/api" \
+    PAGES_URL="http://mock.pages" \
+    NVD_RATE_DELAY=0 \
+    bash "$SCRIPT_DIR/download.sh"
+)
+rollover_count=$(find "$rollover_dir/public" -maxdepth 1 -name '*.json.gz' | wc -l)
+if [ "$rollover_count" -eq 8 ]; then
+  pass "December rollover produces 8 feed entries"
+else
+  fail "December rollover expected 8 feed entries, got $rollover_count"
 fi
 
 # T3: every .json.gz file has a corresponding checksum entry
