@@ -3,7 +3,7 @@ set -Eeuo pipefail
 
 nvd_api_url="${NVD_MIRROR_URL:-https://services.nvd.nist.gov/rest/json/cves/2.0}"
 outdir="public"
-current_year=$(date +%Y)
+current_year=$(date -u +%Y)
 start_year=$((current_year - 5))
 max_retries=3
 base_delay=60
