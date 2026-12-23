@@ -22,6 +22,13 @@ fi
 echo "PASS: CI workflow is callable by mirror"
 assert_contains "mirror waits for checks" 'needs: check'
 assert_contains "checkout fetches full history for lock commits" 'fetch-depth: 0'
+assert_contains "lock publication fetches main explicitly before rebasing" 'git fetch origin main'
+assert_contains "lock publication rebases the detached checkout" 'git rebase origin/main'
+if grep -Eq 'git pull --rebase origin main' "$workflow"; then
+  echo "FAIL: lock publication must not pull from a detached checkout" >&2
+  exit 1
+fi
+echo "PASS: lock publication does not pull from a detached checkout"
 assert_contains "feed hashes use Nix SRI format" 'nix hash file --sri --type sha256'
 assert_contains "flat feed paths are pre-seeded" 'nix-store --add-fixed sha256'
 assert_contains "the nvd-cache package is built" 'nix build -L \.#nvd-cache'
