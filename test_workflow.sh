@@ -20,6 +20,12 @@ if ! grep -Eq -- 'workflow_call:' "$ci_workflow"; then
   exit 1
 fi
 echo "PASS: CI workflow is callable by mirror"
+if grep -Eq '@(main|master|v[0-9])([[:space:]]|$)' "$ci_workflow" ||
+  ! grep -Eq '@[0-9a-f]{40}([[:space:]]|$)' "$ci_workflow"; then
+  echo "FAIL: CI workflow actions are not pinned to a full commit SHA" >&2
+  exit 1
+fi
+echo "PASS: CI workflow actions are SHA-pinned"
 assert_contains "mirror waits for checks" 'needs: check'
 assert_contains "checkout fetches full history for lock commits" 'fetch-depth: 0'
 assert_contains "lock publication fetches main explicitly before rebasing" 'git fetch origin main'
