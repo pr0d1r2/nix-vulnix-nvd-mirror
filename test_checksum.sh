@@ -72,9 +72,24 @@ if [[ "$1" == "-u" && "$2" == "-d" && "$3" == *ago* ]]; then
     days="${3%% *}"
     exec "$MOCK_REAL_DATE" -u -d "$MOCK_NOW $days days ago" "$4"
 fi
+if [[ "$1" == "-u" && "$2" == -v-*d ]]; then
+    days="${2#-v-}"
+    days="${days%d}"
+    exec "$MOCK_REAL_DATE" -u -d "$MOCK_NOW $days days ago" "$3"
+fi
 exec "$MOCK_REAL_DATE" "$@"
 MOCK
 chmod +x "$MOCK_BIN/date"
+
+bsd_date_result=$(
+  PATH="$MOCK_BIN:$PATH" MOCK_NOW="$TEST_NOW" MOCK_REAL_DATE="$REAL_DATE" \
+    "$MOCK_BIN/date" -u -v-1d +%Y-%m-%dT%H:%M:%SZ
+)
+if [ "$bsd_date_result" = "2026-11-29T23:59:59Z" ]; then
+  pass "BSD date fallback honors the fixed test date"
+else
+  fail "BSD date fallback returned an unexpected date: $bsd_date_result"
+fi
 
 cat >"$MOCK_BIN/sleep" <<'MOCK'
 #!/usr/bin/env bash
