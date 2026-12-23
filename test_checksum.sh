@@ -80,6 +80,7 @@ fi
 exec "$MOCK_REAL_DATE" "$@"
 MOCK
 chmod +x "$MOCK_BIN/date"
+fix_mock_shebangs "$MOCK_BIN"
 
 bsd_date_result=$(
   PATH="$MOCK_BIN:$PATH" MOCK_NOW="$TEST_NOW" MOCK_REAL_DATE="$REAL_DATE" \
