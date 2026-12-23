@@ -10,4 +10,4 @@ name: CI
 
 jobs:
   guardrails:
-    uses: pr0d1r2/set-and-setting/.github/workflows/guardrails.yml@main
+    uses: pr0d1r2/set-and-setting/.github/workflows/guardrails.yml@6c578bda5a57cb75c2dfd556fd84457804edbafe
