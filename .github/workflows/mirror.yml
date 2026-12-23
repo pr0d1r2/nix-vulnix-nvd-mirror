@@ -100,7 +100,8 @@ jobs:
         env:
           PAGES_URL: https://pr0d1r2.github.io/nix-vulnix-nvd-mirror
         run: |
-          git pull --rebase origin main
+          git fetch origin main
+          git rebase origin/main
           tmp="$(mktemp)"
           live="$(mktemp)"
           jq -n '{}' > "$tmp"
