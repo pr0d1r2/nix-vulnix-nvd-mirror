@@ -42,10 +42,12 @@ fi
 echo "PASS: lock publication does not pull from a detached checkout"
 assert_contains "feed hashes use Nix SRI format" 'nix hash file --sri --type sha256'
 assert_contains "flat feed paths are pre-seeded" 'nix-store --add-fixed sha256'
+assert_contains "all local feeds are pre-seeded in one command" 'nix-store --add-fixed sha256 public/\*\.json\.gz'
 assert_contains "the nvd-cache package is built" 'nix build -L \.#nvd-cache'
 assert_contains "Cachix receives an auth token" 'authToken:.*CACHIX_AUTH_TOKEN'
 assert_contains "the cache output is explicitly pushed" 'cachix push pr0d1r2'
 assert_contains "cache retention is limited to seven days" 'cachix pin.*--keep-days 7'
+assert_contains "feed-lock commits skip redundant CI" '\[skip ci\]'
 assert_contains "Pages write permission is granted" 'pages: write'
 assert_contains "Pages deployment has an OIDC token" 'id-token: write'
 assert_contains "Pages deployment uses the GitHub Pages environment" 'environment: github-pages'
