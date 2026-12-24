@@ -120,10 +120,7 @@ jobs:
       # with the legacy flat-store command creates those exact paths, avoiding
       # any dependency on GitHub Pages CDN propagation during this build.
       - name: Pre-seed feed store paths
-        run: |
-          for feed in public/nvdcve-2.0-*.json.gz; do
-            nix-store --add-fixed sha256 "$feed"
-          done
+        run: nix-store --add-fixed sha256 public/*.json.gz
 
       - name: Build pre-built vulnix cache
         run: nix build -L .#nvd-cache
@@ -154,7 +151,7 @@ jobs:
             exit 0
           fi
           branch=bot/feeds-lock
-          git commit -m 'chore: update feed lock'
+          git commit -m 'chore: update feed lock [skip ci]'
           git push --force origin "HEAD:refs/heads/${branch}"
           gh pr create --base main --head "$branch" \
             --title 'chore: update feed lock' \
