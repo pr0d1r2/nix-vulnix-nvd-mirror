@@ -77,6 +77,18 @@ Optionally set an NVD API key to increase rate limits:
 NVD_API_KEY=your-key-here bash download.sh
 ```
 
+### Acquiring the NVD API key
+
+The mirror workflow uses the key only when the repository secret is present;
+anonymous runs remain supported, but may be slower. To configure the optional
+key:
+
+1. Submit the request form at <https://nvd.nist.gov/developers/request-an-api-key>.
+2. Open the one-time activation link sent to your email address.
+3. Copy the UUID displayed after activation; it is shown only once.
+4. Add that UUID as the repository Actions secret named `NVD_API_KEY` under
+   **Settings → Secrets and variables → Actions**.
+
 ## Contribution guidelines
 
 1. **Open an issue first** for non-trivial changes to discuss the approach.

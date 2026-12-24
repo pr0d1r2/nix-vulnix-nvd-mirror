@@ -88,6 +88,12 @@ and force-pushes it to `gh-pages` (orphan, same as the workflow).
 Get a free key at <https://nvd.nist.gov/developers/request-an-api-key>.
 `just store-key` rotates/replaces the stored key explicitly.
 
+For the scheduled mirror workflow, request the key with the NVD form, open the
+one-time activation link in the email, and copy the UUID shown after activation
+(it is displayed only once). Store that UUID as the repository Actions secret
+`NVD_API_KEY` under **Settings → Secrets and variables → Actions**. The secret
+is optional: without it, the workflow still runs using anonymous rate limits.
+
 ## Development environment
 
 The repo ships a flake devShell with every tool (`just`, `shellcheck`, `bats`,

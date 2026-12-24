@@ -4,6 +4,7 @@ set -Eeuo pipefail
 workflow="$(cd "$(dirname "$0")" && pwd)/.github/workflows/mirror.yml"
 ci_workflow="$(cd "$(dirname "$0")" && pwd)/.github/workflows/ci.yml"
 lock_workflow="$(cd "$(dirname "$0")" && pwd)/.github/workflows/update-nixpkgs-lock.yml"
+repo_dir="$(cd "$(dirname "$0")" && pwd)"
 
 assert_contains() {
   local description="$1" pattern="$2"
@@ -32,6 +33,12 @@ while IFS= read -r action_reference; do
 done < <(awk '$1 == "uses:" { print $2 }' "$ci_workflow")
 echo "PASS: CI workflow actions are SHA-pinned"
 assert_contains "mirror waits for checks" 'needs: check'
+assert_contains "download receives the optional NVD API key secret" 'NVD_API_KEY: \$\{\{ secrets\.NVD_API_KEY \}\}'
+if ! grep -Eq 'if \[ -n "\$\{NVD_API_KEY:-\}" \]; then' "$repo_dir/download.sh"; then
+  echo "FAIL: download must tolerate an absent NVD_API_KEY" >&2
+  exit 1
+fi
+echo "PASS: download tolerates an absent NVD_API_KEY"
 assert_contains "checkout fetches full history for lock commits" 'fetch-depth: 0'
 assert_contains "lock publication fetches main explicitly before rebasing" 'git fetch origin main'
 assert_contains "lock publication rebases the detached checkout" 'git rebase origin/main'
