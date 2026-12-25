@@ -11,3 +11,4 @@ name: CI
 jobs:
   guardrails:
     uses: pr0d1r2/set-and-setting/.github/workflows/guardrails.yml@2e4bce38099cbedc31ab789770e92fd3160220b9
+    secrets: inherit

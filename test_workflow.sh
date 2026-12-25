@@ -118,4 +118,12 @@ if ! grep -Fq 'guardrails.yml@2e4bce38099cbedc31ab789770e92fd3160220b9' "$ci_wor
   exit 1
 fi
 echo "PASS: CI uses the current guardrails revision"
+
+for workflow_file in "$workflow" "$lock_workflow"; do
+  if ! grep -Fq 'nix develop .#default --command' "$workflow_file"; then
+    echo "FAIL: $workflow_file must run project commands inside the dev shell" >&2
+    exit 1
+  fi
+done
+echo "PASS: project workflow commands run inside nix develop"
 echo "Workflow regression checks passed"
