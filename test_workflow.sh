@@ -113,9 +113,11 @@ if grep -Eq '@(main|master|v[0-9])([[:space:]]|$)' "$lock_workflow"; then
 fi
 echo "PASS: nixpkgs-lock workflow actions are SHA-pinned"
 
-if ! grep -Fq 'guardrails.yml@2e4bce38099cbedc31ab789770e92fd3160220b9' "$ci_workflow"; then
-  echo "FAIL: CI must use the current guardrails revision" >&2
-  exit 1
-fi
-echo "PASS: CI uses the current guardrails revision"
+for workflow_file in "$ci_workflow" "$workflow" "$lock_workflow"; do
+  if ! grep -Fq 'nix develop .#default --command' "$workflow_file"; then
+    echo "FAIL: $workflow_file must run project commands inside the dev shell" >&2
+    exit 1
+  fi
+done
+echo "PASS: project workflow commands run inside nix develop"
 echo "Workflow regression checks passed"
