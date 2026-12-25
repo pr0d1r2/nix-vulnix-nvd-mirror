@@ -32,3 +32,5 @@ jobs:
           .#checks.x86_64-linux.health-check
       - name: Run checks
         run: nix develop .#default --command nix flake check --no-build
+      - name: Confirm materialization
+        run: nix develop .#default --command nix run .#confirm

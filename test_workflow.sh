@@ -120,4 +120,9 @@ for workflow_file in "$ci_workflow" "$workflow" "$lock_workflow"; do
   fi
 done
 echo "PASS: project workflow commands run inside nix develop"
+if ! grep -Fq 'nix develop .#default --command nix run .#confirm' "$ci_workflow"; then
+  echo "FAIL: CI must run the materialization confirmation app" >&2
+  exit 1
+fi
+echo "PASS: CI runs the materialization confirmation app"
 echo "Workflow regression checks passed"
