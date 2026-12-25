@@ -1,9 +1,10 @@
 {
-  "2021": "sha256-R+JZqEBEz6G3QUZDBKwRjx0W0HWWp8zK/dM3BxWxiFc=",
-  "2022": "sha256-ng2hkAT24VVuL5k3LWwy1LtICAyhXvtKWjEApIInY3E=",
-  "2023": "sha256-l1ATWPNcjJ5Q9yEP1kdAKjpNhxMhunuGpx8QBVnEkb8=",
-  "2024": "sha256-BfLkZ5aojoFHwCAXbsUBp2dkdoqN/ghUn2OU7mAbtZw=",
-  "2025": "sha256-ifa5f0UXAWScE7xe6jejvmKpEu931eGoTYLOfj7JfIs=",
-  "2026": "sha256-dbHbiH4Y45rR/OUghsCQIDrT8b0fwlKWvInkPotCNsM=",
-  "modified": "sha256-FYnnnby3qXrthfND7ViVoI86UGgzYGyT3S3QYklCHog="
+  "2021": "sha256-uZz1X1xr5WuS0aVV/eS37aybUQvUSiN0NAtb3LmXir4=",
+  "2022": "sha256-bdvIfgahYImNoLI9Zb3/jOfQnfWQ3LrWVyk51T7xdno=",
+  "2023": "sha256-LlZCaPgtH34r6rCG21qBwLkFu+CqgqsqgkO5+6oQBAo=",
+  "2024": "sha256-z1Ryuahe4HiStX5daWaQEikLTYJjo574QlZAr879eOg=",
+  "2025": "sha256-80sd4kOpsbJkBh3aX1h/W7w6qRJlTqD1y2URfMrAqh4=",
+  "2026": "sha256-pubS5qOTxmbLA9H5C7fvWWigLTqva71uB/LBlFM9QmA=",
+  "2027": "sha256-yb7IGo58yLeEJupldkEj3K6rWngOHZ6WdRDmGoeV4Po=",
+  "modified": "sha256-90zgaup6eOR4giVnbmbBEf/Rf1obLFCiazNDFnEVLW4="
 }
