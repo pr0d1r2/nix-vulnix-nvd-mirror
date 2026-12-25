@@ -217,6 +217,13 @@ else
   fail "flake.nix must advertise the public nvd-cache substituter and signing key"
 fi
 
+if grep -Fq -- '--accept-flake-config' "$SCRIPT_DIR/README.md" &&
+  grep -Fq 'trusted user' "$SCRIPT_DIR/README.md"; then
+  pass "README documents flake-config trust required for the substituter"
+else
+  fail "README must document --accept-flake-config and trusted-user requirements"
+fi
+
 # ── Test 15: nixpkgs is unified through nixpkgs-lock (§V.18) ────────────────
 
 if [[ -f "$SCRIPT_DIR/flake.lock" ]] &&

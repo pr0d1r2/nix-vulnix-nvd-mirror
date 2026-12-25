@@ -22,6 +22,18 @@ extra-substituters = https://pr0d1r2.cachix.org
 extra-trusted-public-keys = pr0d1r2.cachix.org-1:NfWjbhgAj41byXhCKiaE+av3Vnphm1fTezHXEGsiQIM=
 ```
 
+Alternatively, a trusted user can accept the flake's cache settings for one
+invocation with `--accept-flake-config`:
+
+```bash
+nix build --accept-flake-config --no-link --print-out-paths \
+  github:pr0d1r2/nix-vulnix-nvd-mirror#nvd-cache
+```
+
+Without `--accept-flake-config`, trusted-user status, or the equivalent
+substituter and key in `nix.conf`, Nix ignores the flake-provided cache settings
+and may compile the cache locally instead.
+
 Then substitute the current database and seed a writable cache directory:
 
 ```bash
