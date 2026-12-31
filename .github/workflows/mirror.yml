@@ -46,11 +46,11 @@ jobs:
           authToken: ${{ secrets.CACHIX_AUTH_TOKEN }}
 
       - name: Lint shell scripts
-        run: shellcheck download.sh health_check.sh
+        run: nix develop .#default --command shellcheck download.sh health_check.sh
 
       - name: Download NVD feeds
         id: download
-        run: bash download.sh
+        run: nix develop .#default --command bash download.sh
         env:
           NVD_API_KEY: ${{ secrets.NVD_API_KEY }}
 
@@ -59,21 +59,25 @@ jobs:
         env:
           SLACK_WEBHOOK_URL: ${{ secrets.SLACK_WEBHOOK_URL }}
         run: |
+          nix develop .#default --command bash -euo pipefail <<'EOF'
           if [ -n "${SLACK_WEBHOOK_URL:-}" ]; then
             curl -fsSL --max-time 30 -X POST \
               -H 'Content-Type: application/json' \
               -d "{\"text\":\"NVD mirror download failed. Run: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}\"}" \
               "$SLACK_WEBHOOK_URL" || true
           fi
+          EOF
 
       - name: Guard feed sizes (GitHub git limit 100MB/file)
         run: |
+          nix develop .#default --command bash -euo pipefail <<'EOF'
           big="$(find public -name '*.json.gz' -size +95M)"
           if [ -n "$big" ]; then
             echo "::error::feed(s) over 95MB exceed GitHub's 100MB git push limit:"
             echo "$big"
             exit 1
           fi
+          EOF
 
       - name: Deploy to GitHub Pages
         id: upload
@@ -85,7 +89,7 @@ jobs:
         uses: actions/deploy-pages@d6db90164ac5ed86f2b6aed7e0febac5b3c0c03e # v4.0.5
 
       - name: Health-check deployed Pages
-        run: bash health_check.sh
+        run: nix develop .#default --command bash health_check.sh
         env:
           PAGES_URL: https://pr0d1r2.github.io/nix-vulnix-nvd-mirror
 
@@ -100,6 +104,7 @@ jobs:
         env:
           PAGES_URL: https://pr0d1r2.github.io/nix-vulnix-nvd-mirror
         run: |
+          nix develop .#default --command bash -euo pipefail <<'EOF'
           git fetch origin main
           git rebase origin/main
           tmp="$(mktemp)"
@@ -115,22 +120,25 @@ jobs:
             mv "${tmp}.next" "$tmp"
           done
           mv "$tmp" feeds.lock
+          EOF
 
       # fetchurl uses flat SHA-256 paths. Adding the freshly downloaded bytes
       # with the legacy flat-store command creates those exact paths, avoiding
       # any dependency on GitHub Pages CDN propagation during this build.
       - name: Pre-seed feed store paths
-        run: nix-store --add-fixed sha256 public/*.json.gz
+        run: nix develop .#default --command nix-store --add-fixed sha256 public/*.json.gz
 
       - name: Build pre-built vulnix cache
-        run: nix build -L .#nvd-cache
+        run: nix develop .#default --command nix build -L .#nvd-cache
 
       - name: Publish pre-built vulnix cache
         if: env.CACHIX_AUTH_TOKEN != ''
         run: |
+          nix develop .#default --command bash -euo pipefail <<'EOF'
           cache_path="$(readlink -f result)"
           cachix push pr0d1r2 "$cache_path"
           cachix pin pr0d1r2 nvd-cache "$cache_path" --keep-days 7
+          EOF
 
       # main is protected (a pull request is required, §B.27), so the lock
       # lands through a PR this job opens and merges itself. It runs LAST: a
@@ -143,6 +151,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
+          nix develop .#default --command bash -euo pipefail <<'EOF'
           git config user.name github-actions[bot]
           git config user.email 41898282+github-actions[bot]@users.noreply.github.com
           git add feeds.lock
@@ -158,3 +167,4 @@ jobs:
             --body 'Automated: feeds.lock regenerated from the bytes Pages now serves.' ||
             echo "a feed-lock PR is already open on ${branch}; it now carries this lock"
           gh pr merge "$branch" --rebase --delete-branch
+          EOF

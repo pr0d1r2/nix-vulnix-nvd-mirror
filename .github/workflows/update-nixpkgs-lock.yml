@@ -25,12 +25,13 @@ jobs:
             experimental-features = nix-command flakes
 
       - name: Update nixpkgs-lock
-        run: nix flake update nixpkgs-lock
+        run: nix develop .#default --command nix flake update nixpkgs-lock
 
       - name: Open pull request when the locked revision changed
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
+          nix develop .#default --command bash -euo pipefail <<'EOF'
           old_rev="$(git show HEAD:flake.lock | jq -r '.nodes["nixpkgs-lock"].locked.rev')"
           new_rev="$(jq -r '.nodes["nixpkgs-lock"].locked.rev' flake.lock)"
           if [ "$old_rev" = "$new_rev" ]; then
@@ -53,3 +54,4 @@ jobs:
               --title 'chore: update nixpkgs-lock' \
               --body 'Automated: update nixpkgs-lock and its pinned nixpkgs revision.'
           fi
+          EOF
